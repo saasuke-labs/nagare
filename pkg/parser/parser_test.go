@@ -344,3 +344,23 @@ func TestParseErrorsNameTheLine(t *testing.T) {
 		t.Fatalf("got %v, want an error on line 3", err)
 	}
 }
+
+func TestInlineStateWithProps(t *testing.T) {
+	node, err := Parse(tokenizer.Tokenize("b:Rectangle@fn(x: 100, y: 150)\n@fn(h: 30, w: 300)\nc:Rectangle@fn\n@c(x: 400)"))
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	if len(node.Children) != 2 {
+		t.Fatalf("expected 2 nodes, got %d: %+v", len(node.Children), node.Children)
+	}
+	b := node.Children[0]
+	if b.State != "fn" || b.PropsDef != "x:100,y:150" {
+		t.Fatalf("b: state %q props %q, want fn and x:100,y:150", b.State, b.PropsDef)
+	}
+	if fn, ok := node.Globals["fn"]; !ok || fn.PropsDef != "h:30,w:300" {
+		t.Fatalf("@fn definition = %+v", node.Globals["fn"])
+	}
+	if node.Children[1].State != "fn" {
+		t.Fatalf("c state = %q", node.Children[1].State)
+	}
+}

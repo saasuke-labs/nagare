@@ -166,8 +166,9 @@ syntax changed.
   the fixture by hand.
 - Library code must not print: gengo imports it and its stdout would fill with noise.
   Return errors, or put an SVG comment in the output.
-- `id:Type@state(...)` does not apply props: `@state(` is read as a separate state
-  definition. Put props on `@id(...)` or `@state(...)` lines instead.
+- `id:Type@state(props)` on one line is a state reference plus inline props. On a later
+  line, `@state(...)` is a state definition. Merge order is inline, `@id(...)`, then the
+  named state, so a named state's value beats an inline one for the same key.
 - A built `nagare` binary is tracked in git even though `.gitignore` lists it. Do not commit
   a rebuilt one: `git checkout nagare` after `go build` or `just build`.
 - Root-level `example.json`, `example2.json`, `scene.json`, `sample.mmd.json` and

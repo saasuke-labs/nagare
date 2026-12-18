@@ -115,6 +115,8 @@ Mistakes are reported instead of being dropped from the drawing, and name the li
 
 Type names are matched case-insensitively, and the aliases `Queue` (`MessageQueue`), `Edge` (`CDN`) and `File` (`Artifact`) draw the same component as their canonical type.
 
+A shared state and per-component props combine on one line: `fn1:Rectangle@fn(title: "load", x: 0)` uses the props of `@fn(...)` and its own inline props.
+
 `@layout(...)` and action states (for example `@db.read(...)`) are still supported.
 `@id(...)` and `name:Type@state` syntax remain fully supported. Inline attributes are also supported and are often convenient for colocating component configuration with the declaration.
 

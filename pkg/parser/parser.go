@@ -343,17 +343,26 @@ func (p *Parser) parse(depth int) (Node, error) {
 			// Check for state declaration with @
 			var stateName string
 			if p.current < len(p.tokens) && p.tokens[p.current].Type == tokenizer.AT {
-				// Disambiguate inline state reference (node:Type@state) from
-				// standalone state definitions (@state(...)) and actions
-				// (@id.action(...)), which belong to the top-level parser and
-				// must not be consumed here. An inline reference sits on the
-				// declaration's line and is not followed by ( or .
-				startsStatement := p.current+2 < len(p.tokens) &&
-					p.tokens[p.current+1].Type == tokenizer.IDENTIFIER &&
-					(p.tokens[p.current+2].Type == tokenizer.LEFT_PAREN ||
-						p.tokens[p.current+2].Type == tokenizer.DOT)
-				onNextLine := p.tokens[p.current].Line > p.tokens[p.current-1].Line
-				if !startsStatement && !onNextLine {
+				// Disambiguate an inline state reference (node:Type@state,
+				// optionally followed by props: node:Type@state(x: 1)) from
+				// top-level statements: state definitions (@state(...)) and
+				// actions (@id.action(...)). An action is never inline. A
+				// statement on a later line is never inline. "@name(" on the
+				// declaration's own line is an inline state with props.
+				at := p.tokens[p.current]
+				prev := p.tokens[p.current-1]
+				followedBy := func(t tokenizer.TokenType) bool {
+					return p.current+2 < len(p.tokens) &&
+						p.tokens[p.current+1].Type == tokenizer.IDENTIFIER &&
+						p.tokens[p.current+2].Type == t
+				}
+				sameLine := at.Line > 0 && at.Line == prev.Line
+				onNextLine := at.Line > prev.Line
+				isAction := followedBy(tokenizer.DOT)
+				// Without line numbers (hand-built tokens) "@name(" stays a
+				// state definition, as before.
+				isDefinition := followedBy(tokenizer.LEFT_PAREN) && !sameLine
+				if !isAction && !isDefinition && !onNextLine {
 					p.current++ // Move past @
 					if p.current >= len(p.tokens) {
 						return Node{}, errors.New("unexpected end of input after @")
