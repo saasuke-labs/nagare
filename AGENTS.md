@@ -36,8 +36,7 @@ go build -o nagare ./cmd                       # overwrites the tracked binary, 
 A `justfile` wraps the same commands (`just test`, `just start`, `just gen in.nagare`,
 `just start-watch` for hot reload with `air`).
 
-- No workflow runs `go test`. CI only builds the Docker image and renders the preview
-  diagrams, so run tests, `gofmt` and `go vet` locally before pushing.
+- `test.yml` runs `gofmt -l`, `go vet` and `go test` on every PR and on `main`.
 - Run the server from the repo root: the playground is read from the relative path
   `static/playground.html`.
 - The CLI needs both `-input` and `-output`; with neither it starts the server.
@@ -106,24 +105,29 @@ browser.e --> nginx.w
 - `@id.action(props)` is an action: an animation (`db.read`) or an action-generated arrow
   (`browser.request`).
 - `&id.port` references another component's geometry.
-- There is no comment syntax. Stray words are parsed as nodes of an unknown type.
+- `#` or `//` comments run to the end of the line (at line start, or after a blank;
+  a trailing `#` needs a space after it, so `#fff` stays a colour). Charts take whole-line comments.
+- Mistakes are errors with a line number (`parser.LineError`): unknown types, untyped
+  words, and arrows or actions naming undeclared ids. `layout.Normalize` checks types
+  and rewrites aliases/case to the canonical name before layout and drawing.
 
-Types: `Browser`, `VM`, `Server`, `Terminal`, `Database`, `Cylinder`, `Led`,
+Types (case-insensitive): `Browser`, `VM`, `Server`, `Terminal`, `Database`, `Cylinder`, `Led`,
 `MessageQueue`/`Queue`, `CDN`/`Edge`, `APIGateway`, `BackgroundWorker`, `Package`,
 `Artifact`/`File`, `Rectangle`. Colour props `bg`, `fg`, `accent`, `contentBg` override the
 theme. The README has the full syntax and chart reference.
 
 ## Adding or changing a component
 
-A component type is registered by hand in three places. Missing one fails silently:
+A component type is registered by hand in four places:
 
-1. `buildComponentTree` in `pkg/layout/layout.go` (top-level), plus a `build<Type>` helper
+1. `componentTypes` in `pkg/diagram/components/core/registry.go`: canonical name and
+   any aliases. A type missing here is rejected as unknown.
+2. `buildComponentTree` in `pkg/layout/layout.go` (top-level), plus a `build<Type>` helper
    and default size constants.
-2. `layoutVMChildren` in the same file, if it may live inside a `VM`.
-3. `drawNode` in `pkg/diagram/diagram.go`.
+3. `layoutVMChildren` in the same file, if it may live inside a `VM`.
+4. `drawNode` in `pkg/diagram/diagram.go`, keyed by the lower-cased canonical name.
 
-An unknown type gets rectangle geometry in layout but draws nothing, because `drawNode`
-returns an empty string for it. Arrows to it still render.
+Missing 2 to 4 still fails silently: the type gets rectangle geometry, or draws nothing.
 
 Then add a `.nagare` file under `.github/testdiagrams/` so the PR preview shows it, and
 update `README.md`, `docs/index.html` and the examples in `static/playground.html` if the
@@ -160,9 +164,10 @@ syntax changed.
 - `pkg/diagram/diagram_test.go` compares against golden files in `pkg/diagram/fixtures/`.
   There is no update flag: when output changes on purpose, regenerate the SVG and replace
   the fixture by hand.
-- Rendering prints debug lines to stdout (`fmt.Print*` calls in `pkg/parser/parser.go` and
-  `pkg/components`). Library users such as gengo get them too. The CLI writes SVG to `-output`, so
-  files stay clean.
+- Library code must not print: gengo imports it and its stdout would fill with noise.
+  Return errors, or put an SVG comment in the output.
+- `id:Type@state(...)` does not apply props: `@state(` is read as a separate state
+  definition. Put props on `@id(...)` or `@state(...)` lines instead.
 - A built `nagare` binary is tracked in git even though `.gitignore` lists it. Do not commit
   a rebuilt one: `git checkout nagare` after `go build` or `just build`.
 - Root-level `example.json`, `example2.json`, `scene.json`, `sample.mmd.json` and

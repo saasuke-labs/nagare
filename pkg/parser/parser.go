@@ -22,6 +22,7 @@ const (
 type State struct {
 	Name     string
 	PropsDef string // Raw props definition string to be parsed by components
+	Line     int    // 1-based source line of the @ (0 when unknown)
 }
 
 // Node represents a node in the AST
@@ -36,6 +37,7 @@ type Node struct {
 	Globals      map[string]State
 	GlobalStates []State
 	Connections  []Connection
+	Line         int // 1-based source line of the declaration (0 when unknown)
 }
 
 // AnchorDescriptor captures anchor metadata for connection endpoints.
@@ -60,6 +62,7 @@ type Connection struct {
 	ToID       string
 	ToAnchor   AnchorDescriptor
 	Style      string
+	Line       int // 1-based source line of the arrow (0 when unknown)
 }
 
 func (n Node) String() string {
@@ -77,13 +80,47 @@ func (n Node) String() string {
 	return fmt.Sprintf("%s%s\n", tabs, n.Text)
 }
 
-// Parse converts tokens into an AST
+// Parse converts tokens into an AST. Errors name the source line when the
+// tokens carry line numbers, e.g. "line 4: expected type after colon".
 func Parse(tokens []tokenizer.Token) (Node, error) {
 	parser := &Parser{
 		tokens:  tokens,
 		current: 0,
 	}
-	return parser.parse(0)
+	node, err := parser.parse(0)
+	if err != nil {
+		var le *LineError
+		if errors.As(err, &le) {
+			return Node{}, err
+		}
+		if line := parser.currentLine(); line > 0 {
+			return Node{}, &LineError{Line: line, Err: err}
+		}
+		return Node{}, err
+	}
+	return node, nil
+}
+
+// LineError is an error tied to a line of the diagram source.
+type LineError struct {
+	Line int
+	Err  error
+}
+
+func (e *LineError) Error() string { return fmt.Sprintf("line %d: %v", e.Line, e.Err) }
+func (e *LineError) Unwrap() error { return e.Err }
+
+// currentLine returns the line of the token being parsed, or of the last
+// token when the input ended early.
+func (p *Parser) currentLine() int {
+	if len(p.tokens) == 0 {
+		return 0
+	}
+	i := p.current
+	if i >= len(p.tokens) {
+		i = len(p.tokens) - 1
+	}
+	return p.tokens[i].Line
 }
 
 type Parser struct {
@@ -119,6 +156,7 @@ func (p *Parser) parseState() (*State, error) {
 	if p.current >= len(p.tokens) || p.tokens[p.current].Type != tokenizer.AT {
 		return nil, errors.New("expected @ for state definition")
 	}
+	line := p.tokens[p.current].Line
 	p.current++ // Move past @
 
 	if p.current >= len(p.tokens) || p.tokens[p.current].Type != tokenizer.IDENTIFIER {
@@ -148,6 +186,7 @@ func (p *Parser) parseState() (*State, error) {
 	return &State{
 		Name:     name,
 		PropsDef: propsDef,
+		Line:     line,
 	}, nil
 }
 
@@ -155,6 +194,7 @@ func (p *Parser) parsePropsDefinition() (string, error) {
 	if p.current >= len(p.tokens) || p.tokens[p.current].Type != tokenizer.LEFT_PAREN {
 		return "", errors.New("expected ( for props definition")
 	}
+	openLine := p.tokens[p.current].Line
 	p.current++
 
 	var propsDef strings.Builder
@@ -195,7 +235,11 @@ func (p *Parser) parsePropsDefinition() (string, error) {
 	}
 
 	if parenCount > 0 {
-		return "", errors.New("unclosed parenthesis in props definition")
+		err := errors.New("unclosed parenthesis in props definition")
+		if openLine > 0 {
+			return "", &LineError{Line: openLine, Err: err}
+		}
+		return "", err
 	}
 
 	return propsDef.String(), nil
@@ -242,7 +286,6 @@ func (p *Parser) parse(depth int) (Node, error) {
 			root.GlobalStates = append(root.GlobalStates, *state)
 
 			// Associate the state with nodes that explicitly reference it by state name
-			fmt.Printf("State %s props: %s\n", state.Name, state.PropsDef)
 			nodesByState := p.findNodesWithState(&root, state.Name)
 			for _, node := range nodesByState {
 				if node.States == nil {
@@ -301,12 +344,16 @@ func (p *Parser) parse(depth int) (Node, error) {
 			var stateName string
 			if p.current < len(p.tokens) && p.tokens[p.current].Type == tokenizer.AT {
 				// Disambiguate inline state reference (node:Type@state) from
-				// standalone state definition (@state(...)).
-				// If we see @IDENTIFIER( then this belongs to the top-level
-				// state-definition parser and must not be consumed here.
-				if !(p.current+2 < len(p.tokens) &&
+				// standalone state definitions (@state(...)) and actions
+				// (@id.action(...)), which belong to the top-level parser and
+				// must not be consumed here. An inline reference sits on the
+				// declaration's line and is not followed by ( or .
+				startsStatement := p.current+2 < len(p.tokens) &&
 					p.tokens[p.current+1].Type == tokenizer.IDENTIFIER &&
-					p.tokens[p.current+2].Type == tokenizer.LEFT_PAREN) {
+					(p.tokens[p.current+2].Type == tokenizer.LEFT_PAREN ||
+						p.tokens[p.current+2].Type == tokenizer.DOT)
+				onNextLine := p.tokens[p.current].Line > p.tokens[p.current-1].Line
+				if !startsStatement && !onNextLine {
 					p.current++ // Move past @
 					if p.current >= len(p.tokens) {
 						return Node{}, errors.New("unexpected end of input after @")
@@ -345,6 +392,7 @@ func (p *Parser) parse(depth int) (Node, error) {
 					State:    stateName,
 					PropsDef: propsDef,
 					States:   states,
+					Line:     token.Line,
 				}
 				p.current++ // Skip the left brace
 
@@ -379,6 +427,7 @@ func (p *Parser) parse(depth int) (Node, error) {
 					State:    stateName,
 					PropsDef: propsDef,
 					States:   states,
+					Line:     token.Line,
 				}
 
 				if depth == 0 {
@@ -443,6 +492,7 @@ func (p *Parser) tryParseConnection() (*Connection, bool, error) {
 		FromAnchor: parseAnchorDescriptor(p.tokens[start+2].Value),
 		ToID:       toID,
 		ToAnchor:   parseAnchorDescriptor(p.tokens[start+6].Value),
+		Line:       p.tokens[start].Line,
 	}
 
 	p.current = start + 7

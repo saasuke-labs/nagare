@@ -90,9 +90,30 @@ Nagare supports inline attributes directly on node declarations:
 
 ```text
 browser:Browser(title: home, x: 50, y: 100)
-db:DB(x: 10)
-DB(x: 10)  # anonymous component id is auto-generated
+db:Database(x: 10)
+Database(x: 10)  # anonymous component id is auto-generated
 ```
+
+### Comments
+
+`#` or `//` starts a comment that runs to the end of the line, either on a line of its own or after a blank later in a line. Colour values such as `#fff` and URLs such as `https://example.com` are not comments. Charts accept whole-line comments.
+
+```text
+# Storage tier
+db:Database(x: 300, y: 20)   // primary
+api.e --> db.w               # writes
+```
+
+### Errors
+
+Mistakes are reported instead of being dropped from the drawing, and name the line:
+
+- an unknown component type: `line 3: unknown component type "Redis" for "cache" (known types: ...)`
+- a word that is not a declaration: `line 2: "this" has no component type`
+- an arrow or action that names an undeclared id: `line 4: arrow web --> dbb refers to unknown component "dbb"`
+- a syntax error: `line 3: unclosed parenthesis in props definition`
+
+Type names are matched case-insensitively, and the aliases `Queue` (`MessageQueue`), `Edge` (`CDN`) and `File` (`Artifact`) draw the same component as their canonical type.
 
 `@layout(...)` and action states (for example `@db.read(...)`) are still supported.
 `@id(...)` and `name:Type@state` syntax remain fully supported. Inline attributes are also supported and are often convenient for colocating component configuration with the declaration.
@@ -138,8 +159,8 @@ You can control the overall canvas dimensions with a global `@layout` directive.
 
 browser:Browser(title: "home")
 vps:VM(title: "ubuntu") {
-    nginx:App
-    app:App
+    nginx:Server(title: "nginx")
+    app:Server(title: "app")
 }
 ```
 

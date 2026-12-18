@@ -73,6 +73,7 @@ type Chart struct {
 //
 // Format 2: Multiple series in one block (compact)
 // chart
+// # lines starting with # or // are comments
 // series: distance | pace
 // color: #3b82f6 | #ef4444
 // style: line | dashed
@@ -82,6 +83,10 @@ type Chart struct {
 //	2025-01-02: 3.5 | 6.3
 func Parse(input string) (*Chart, error) {
 	lines := strings.Split(strings.TrimSpace(input), "\n")
+	// Comment lines before the "chart" keyword are allowed.
+	for len(lines) > 1 && (IsCommentLine(lines[0]) || strings.TrimSpace(lines[0]) == "") {
+		lines = lines[1:]
+	}
 	if len(lines) < 1 {
 		return nil, fmt.Errorf("empty input")
 	}
@@ -116,6 +121,10 @@ func Parse(input string) (*Chart, error) {
 	for i := 1; i < len(lines); i++ {
 		line := lines[i]
 		trimmed := strings.TrimSpace(line)
+
+		if IsCommentLine(line) {
+			continue
+		}
 
 		if trimmed == "" {
 			// Empty line - end data/scale block if we're in one
@@ -1310,4 +1319,24 @@ func (c *Chart) RenderHTML() string {
 %s
 </body>
 </html>`, c.Title, c.RenderSVG())
+}
+
+// IsCommentLine reports whether a line is a comment: its first non-blank
+// characters are "#" or "//".
+func IsCommentLine(line string) bool {
+	trimmed := strings.TrimSpace(line)
+	return strings.HasPrefix(trimmed, "#") || strings.HasPrefix(trimmed, "//")
+}
+
+// IsChart reports whether source is a chart definition: its first line that
+// is neither blank nor a comment is "chart". A diagram whose first id merely
+// starts with "chart" (chartApi:Server) is not a chart.
+func IsChart(source string) bool {
+	for _, line := range strings.Split(source, "\n") {
+		if strings.TrimSpace(line) == "" || IsCommentLine(line) {
+			continue
+		}
+		return strings.TrimSpace(line) == "chart"
+	}
+	return false
 }

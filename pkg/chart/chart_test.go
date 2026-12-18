@@ -681,3 +681,39 @@ data:
 		}
 	}
 }
+
+func TestChartComments(t *testing.T) {
+	src := `# weekly running
+// second comment
+chart
+title: Runs
+# the series
+series: distance
+data:
+  # first week
+  2025-01-01: 3
+  2025-01-02: 4
+`
+	if !IsChart(src) {
+		t.Fatalf("IsChart = false for a chart that opens with comments")
+	}
+	c, err := Parse(src)
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	if c.Title != "Runs" {
+		t.Fatalf("title = %q", c.Title)
+	}
+	if len(c.Series) != 1 || len(c.Series[0].Data) != 2 {
+		t.Fatalf("unexpected series: %+v", c.Series)
+	}
+}
+
+func TestIsChart(t *testing.T) {
+	if IsChart("chartApi:Server") {
+		t.Fatal("a diagram id starting with chart is not a chart")
+	}
+	if IsChart("# chart\nweb:Server") {
+		t.Fatal("a commented-out chart keyword is not a chart")
+	}
+}

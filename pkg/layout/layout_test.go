@@ -374,7 +374,10 @@ func TestResolveActionConnectionsBrowserRequest(t *testing.T) {
 		"b": diagrambrowser.New("b"),
 	}
 
-	arrows := resolveActionConnections(root, nodeIndex, connectorIndex)
+	arrows, err := resolveActionConnections(root, nodeIndex, connectorIndex)
+	if err != nil {
+		t.Fatalf("resolveActionConnections: %v", err)
+	}
 
 	if len(arrows) != 1 {
 		t.Fatalf("expected 1 action arrow, got %d", len(arrows))
@@ -416,7 +419,10 @@ func TestResolveActionConnectionsBrowserResponse(t *testing.T) {
 		"b": diagrambrowser.New("b"),
 	}
 
-	arrows := resolveActionConnections(root, nodeIndex, connectorIndex)
+	arrows, err := resolveActionConnections(root, nodeIndex, connectorIndex)
+	if err != nil {
+		t.Fatalf("resolveActionConnections: %v", err)
+	}
 
 	if len(arrows) != 1 {
 		t.Fatalf("expected 1 action arrow, got %d", len(arrows))
@@ -439,7 +445,6 @@ func TestResolveActionConnectionsAnyComponent(t *testing.T) {
 			{Name: "srv.request", PropsDef: "target:@db"},
 			{Name: "db.response", PropsDef: "target:@srv"},
 			{Name: "db.read", PropsDef: "begin:0s,dur:1s"},
-			{Name: "ghost.request", PropsDef: "target:@db"},
 		},
 	}
 
@@ -448,7 +453,10 @@ func TestResolveActionConnectionsAnyComponent(t *testing.T) {
 		"db":  {X: 300, Y: 300, Width: 120, Height: 400},
 	}
 
-	arrows := resolveActionConnections(root, nodeIndex, map[string]core.ActionConnector{})
+	arrows, err := resolveActionConnections(root, nodeIndex, map[string]core.ActionConnector{})
+	if err != nil {
+		t.Fatalf("resolveActionConnections: %v", err)
+	}
 
 	if len(arrows) != 2 {
 		t.Fatalf("expected 2 action arrows, got %d", len(arrows))

@@ -83,8 +83,6 @@ type VMTemplateData struct {
 }
 
 func (r *VM) Draw() string {
-	fmt.Println("Drawing VM at", r.X, r.Y, "size", r.Width, r.Height)
-
 	actualWidth := r.Width
 	actualHeight := r.Height
 
@@ -141,8 +139,7 @@ func (r *VM) Draw() string {
 	result, err := RenderTemplate("vm", data)
 
 	if err != nil {
-		fmt.Printf("Error rendering template: %v\n", err)
-		return ""
+		return fmt.Sprintf("<!-- Error rendering vm template: %v -->", err)
 	}
 
 	return result
