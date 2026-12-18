@@ -72,7 +72,6 @@ func (d *Database) templateData() DatabaseTemplateData {
 func (d *Database) Draw() string {
 	result, err := RenderTemplate("database", d.templateData())
 	if err != nil {
-		fmt.Println(err)
 		return fmt.Sprintf("<!-- Error rendering database template: %v -->", err)
 	}
 	return result

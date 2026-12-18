@@ -2,6 +2,7 @@ package parser
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/saasuke-labs/nagare/pkg/tokenizer"
@@ -309,5 +310,37 @@ db:Database
 
 	if readCount != 2 {
 		t.Fatalf("expected 2 db.read action entries, got %d", readCount)
+	}
+}
+
+func TestActionAfterUnpropsedDeclaration(t *testing.T) {
+	// An action on the line after a declaration without props must stay a
+	// top-level action, not become an inline state of the node.
+	node, err := Parse(tokenizer.Tokenize("db:Database\n@db.read(begin: 1s)\nweb:Server@busy\n@busy(bg: red)"))
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	if len(node.Children) != 2 {
+		t.Fatalf("expected 2 nodes, got %d: %+v", len(node.Children), node.Children)
+	}
+	if node.Children[0].State != "" {
+		t.Fatalf("db took %q as inline state", node.Children[0].State)
+	}
+	if node.Children[1].State != "busy" {
+		t.Fatalf("web state = %q, want busy", node.Children[1].State)
+	}
+	if len(node.GlobalStates) != 2 || node.GlobalStates[0].Name != "db.read" || node.GlobalStates[0].Line != 2 {
+		t.Fatalf("unexpected global states: %+v", node.GlobalStates)
+	}
+}
+
+func TestParseErrorsNameTheLine(t *testing.T) {
+	_, err := Parse(tokenizer.Tokenize("@layout(w: 400)\n\nweb:Server(x: 20, y: 20\n"))
+	if err == nil || !strings.Contains(err.Error(), "line 3: unclosed parenthesis") {
+		t.Fatalf("got %v, want an error on line 3", err)
+	}
+	_, err = Parse(tokenizer.Tokenize("web:Server\nvm:VM {\n  a:Server\n"))
+	if err == nil || !strings.HasPrefix(err.Error(), "line 3:") {
+		t.Fatalf("got %v, want an error on line 3", err)
 	}
 }

@@ -1014,6 +1014,11 @@ nginx.e --> app.w
           desc: "Align to another component's center",
           example: "@server(y:&browser.c)",
         },
+        {
+          name: "Comment",
+          desc: "# or // to the end of the line",
+          example: "# storage tier\ndb:Database // primary",
+        },
       ]
 
       function buildRefPanel() {

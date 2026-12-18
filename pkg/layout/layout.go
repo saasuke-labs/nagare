@@ -481,6 +481,11 @@ func syncVMChildGeometry(vm *diagramvm.Component, nodeIndex map[string]component
 
 // Calculate computes the layout for an AST
 func Calculate(node parser.Node, canvasWidth, canvasHeight float64) (Layout, error) {
+	node, err := Normalize(node)
+	if err != nil {
+		return Layout{}, err
+	}
+
 	boundsWidth, boundsHeight := calculateCanvasBounds(node, canvasWidth, canvasHeight)
 	nodeIndex := make(map[string]components.Shape)
 	connectorIndex := make(map[string]core.ActionConnector)
@@ -501,13 +506,19 @@ func Calculate(node parser.Node, canvasWidth, canvasHeight float64) (Layout, err
 	resolveAlignmentReferences(nodeIndex)
 	syncComponentGeometry(children, nodeIndex)
 
+	if err := checkConnectionRefs(node.Connections, nodeIndex); err != nil {
+		return Layout{}, err
+	}
 	arrows := resolveConnections(node.Connections, nodeIndex)
 	if len(arrows) > 0 {
 		children = append(children, buildArrowComponents(arrows)...)
 	}
 
 	// Resolve action-generated arrows (e.g. @browser.request(target:@server,dir:lr))
-	actionArrows := resolveActionConnections(node, nodeIndex, connectorIndex)
+	actionArrows, err := resolveActionConnections(node, nodeIndex, connectorIndex)
+	if err != nil {
+		return Layout{}, err
+	}
 	if len(actionArrows) > 0 {
 		arrows = append(arrows, actionArrows...)
 		children = append(children, buildArrowComponents(actionArrows)...)
@@ -1084,9 +1095,9 @@ func resolveConnections(connections []parser.Connection, nodeIndex map[string]co
 // The direction hint "dir" on a ConnectionIntent (lr, rl, tb, bt) selects the
 // source and target anchor; when omitted the best anchors are inferred from
 // relative positions.
-func resolveActionConnections(node parser.Node, nodeIndex map[string]components.Shape, connectorIndex map[string]core.ActionConnector) []Arrow {
+func resolveActionConnections(node parser.Node, nodeIndex map[string]components.Shape, connectorIndex map[string]core.ActionConnector) ([]Arrow, error) {
 	if len(node.GlobalStates) == 0 {
-		return nil
+		return nil, nil
 	}
 
 	arrows := make([]Arrow, 0)
@@ -1104,7 +1115,8 @@ func resolveActionConnections(node parser.Node, nodeIndex map[string]components.
 		connector, ok := connectorIndex[nodeID]
 		if !ok {
 			if _, known := nodeIndex[nodeID]; !known {
-				continue
+				return nil, atLine(state.Line, fmt.Errorf(
+					"@%s refers to unknown component %q%s", state.Name, nodeID, suggestID(nodeID, nodeIndex)))
 			}
 			connector = core.RequestResponse{}
 		}
@@ -1116,7 +1128,12 @@ func resolveActionConnections(node parser.Node, nodeIndex map[string]components.
 			fromShape, okFrom := nodeIndex[intent.FromID]
 			toShape, okTo := nodeIndex[intent.ToID]
 			if !okFrom || !okTo {
-				continue
+				missing := intent.ToID
+				if !okFrom {
+					missing = intent.FromID
+				}
+				return nil, atLine(state.Line, fmt.Errorf(
+					"@%s targets unknown component %q%s", state.Name, missing, suggestID(missing, nodeIndex)))
 			}
 
 			fromAnchor, toAnchor := intentAnchors(intent, fromShape, toShape)
@@ -1143,7 +1160,7 @@ func resolveActionConnections(node parser.Node, nodeIndex map[string]components.
 			})
 		}
 	}
-	return arrows
+	return arrows, nil
 }
 
 // intentAnchors resolves the source and target AnchorDescriptors for a

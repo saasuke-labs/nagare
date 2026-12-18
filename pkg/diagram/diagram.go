@@ -85,6 +85,12 @@ func ParseDiagram(code string) (*Diagram, error) {
 	if err != nil {
 		return nil, fmt.Errorf("parse error: %w", err)
 	}
+	// Resolve type aliases and letter case once, so the render tree and the
+	// layout agree on every node's type.
+	ast, err = layout.Normalize(ast)
+	if err != nil {
+		return nil, fmt.Errorf("parse error: %w", err)
+	}
 
 	const defaultCanvasWidth, defaultCanvasHeight = 800.0, 400.0
 	l, err := layout.Calculate(ast, defaultCanvasWidth, defaultCanvasHeight)

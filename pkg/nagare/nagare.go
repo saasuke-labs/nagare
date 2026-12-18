@@ -16,7 +16,7 @@ func RenderToSVG(code string) (string, error) {
 	input := strings.TrimSpace(code)
 
 	// Check if this is a chart definition
-	if strings.HasPrefix(input, "chart") {
+	if chart.IsChart(input) {
 		c, err := chart.Parse(input)
 		if err != nil {
 			return "", fmt.Errorf("chart parse error: %w", err)
@@ -32,7 +32,7 @@ func RenderToSVG(code string) (string, error) {
 func RenderToHTML(code string) (string, error) {
 	input := strings.TrimSpace(code)
 
-	if strings.HasPrefix(input, "chart") {
+	if chart.IsChart(input) {
 		c, err := chart.Parse(input)
 		if err != nil {
 			return "", fmt.Errorf("chart parse error: %w", err)

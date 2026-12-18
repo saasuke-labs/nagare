@@ -1,19 +1,19 @@
 @layout(h:300,w:800)
 
-registerUser@fn
-validateUser@fn
-createUser@fn
-sendConfirmationEmail@fn
-logRegistration@fn
-
+# A chain of function calls, each one step down and to the right.
+registerUser:Rectangle@fn
+validateUser:Rectangle@fn
+createUser:Rectangle@fn
+sendConfirmationEmail:Rectangle@fn
+logRegistration:Rectangle@fn
 
 @fn(h:30,w:300)
 
-@registerUser(x:0,y:0)
-@validateUser(x:100,y:50)
-@createUser(x:200,y:100)
-@sendConfirmationEmail(x:300,y:150)
-@logRegistration(x:400,y:200)
+@registerUser(x:0,y:0,title:"registerUser")
+@validateUser(x:100,y:50,title:"validateUser")
+@createUser(x:200,y:100,title:"createUser")
+@sendConfirmationEmail(x:300,y:150,title:"sendConfirmationEmail")
+@logRegistration(x:400,y:200,title:"logRegistration")
 
 registerUser.sw --> validateUser.w
 validateUser.sw --> createUser.w
