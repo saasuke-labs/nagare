@@ -1,0 +1,59 @@
+<svg viewBox="0 0 800.000000 300.000000" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(0.000000,0.000000)"><g class="nagare-card nagare-rectangle" transform="translate(0, 0)"><rect x="0.75" y="0.75" width="298.5" height="28.5" rx="3.6" fill="#ffffff" stroke="#cfd4dc" stroke-width="1.5"/><text x="150" y="15" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9" fill="#1d2433" dominant-baseline="central" text-anchor="middle" font-weight="600">registerUser</text></g></g>
+<g transform="translate(100.000000,50.000000)"><g class="nagare-card nagare-rectangle" transform="translate(0, 0)"><rect x="0.75" y="0.75" width="298.5" height="28.5" rx="3.6" fill="#ffffff" stroke="#cfd4dc" stroke-width="1.5"/><text x="150" y="15" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9" fill="#1d2433" dominant-baseline="central" text-anchor="middle" font-weight="600">validateUser</text></g></g>
+<g transform="translate(200.000000,100.000000)"><g class="nagare-card nagare-rectangle" transform="translate(0, 0)"><rect x="0.75" y="0.75" width="298.5" height="28.5" rx="3.6" fill="#ffffff" stroke="#cfd4dc" stroke-width="1.5"/><text x="150" y="15" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9" fill="#1d2433" dominant-baseline="central" text-anchor="middle" font-weight="600">createUser</text></g></g>
+<g transform="translate(300.000000,150.000000)"><g class="nagare-card nagare-rectangle" transform="translate(0, 0)"><rect x="0.75" y="0.75" width="298.5" height="28.5" rx="3.6" fill="#ffffff" stroke="#cfd4dc" stroke-width="1.5"/><text x="150" y="15" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9" fill="#1d2433" dominant-baseline="central" text-anchor="middle" font-weight="600">sendConfirmationEmail</text></g></g>
+<g transform="translate(400.000000,200.000000)"><g class="nagare-card nagare-rectangle" transform="translate(0, 0)"><rect x="0.75" y="0.75" width="298.5" height="28.5" rx="3.6" fill="#ffffff" stroke="#cfd4dc" stroke-width="1.5"/><text x="150" y="15" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9" fill="#1d2433" dominant-baseline="central" text-anchor="middle" font-weight="600">logRegistration</text></g></g>
+
+<g class="connector">
+    <defs>
+        <marker id="arrowhead-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#475467"/>
+        </marker>
+    </defs>
+    <polyline
+        points="75.00,30.00 51.00,30.00 51.00,65.00 100.00,65.00"
+        stroke="#475467" stroke-width="2.00" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowhead-1)"
+    />
+</g>
+
+
+<g class="connector">
+    <defs>
+        <marker id="arrowhead-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#475467"/>
+        </marker>
+    </defs>
+    <polyline
+        points="175.00,80.00 151.00,80.00 151.00,115.00 200.00,115.00"
+        stroke="#475467" stroke-width="2.00" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowhead-2)"
+    />
+</g>
+
+
+<g class="connector">
+    <defs>
+        <marker id="arrowhead-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#475467"/>
+        </marker>
+    </defs>
+    <polyline
+        points="275.00,130.00 251.00,130.00 251.00,165.00 300.00,165.00"
+        stroke="#475467" stroke-width="2.00" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowhead-3)"
+    />
+</g>
+
+
+<g class="connector">
+    <defs>
+        <marker id="arrowhead-4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#475467"/>
+        </marker>
+    </defs>
+    <polyline
+        points="375.00,180.00 351.00,180.00 351.00,215.00 400.00,215.00"
+        stroke="#475467" stroke-width="2.00" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowhead-4)"
+    />
+</g>
+
+</svg>
